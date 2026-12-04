@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -23,6 +24,10 @@ import (
 	"golang.org/x/exp/slog"
 	_ "modernc.org/sqlite"
 )
+
+// version is the application version. Release builds set it via
+// -ldflags "-X main.version=..." (GoReleaser does this by default).
+var version = "dev"
 
 var (
 	// pathClidle is the path to the local data directory.
@@ -53,7 +58,13 @@ func init() {
 
 func main() {
 	flagServe := flag.String("serve", "", "Spawns an SSH server on the given address (format: 0.0.0.0:1337)")
+	flagVersion := flag.Bool("version", false, "Prints the version and exits")
 	flag.Parse()
+
+	if *flagVersion {
+		fmt.Println("clidle " + version)
+		return
+	}
 
 	var err error
 	if addr := *flagServe; addr != "" {
