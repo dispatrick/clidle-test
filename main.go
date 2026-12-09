@@ -4,9 +4,12 @@ import (
 	"context"
 	_ "embed"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime/debug"
+	"strings"
 	"syscall"
 	"time"
 
@@ -25,6 +28,10 @@ import (
 )
 
 var (
+	// version is the release version of clidle. Release builds set it via
+	// -X main.version=... (GoReleaser's default ldflags).
+	version = "dev"
+
 	// pathClidle is the path to the local data directory.
 	// This is usually set to ~/.local/share/clidle on most UNIX systems.
 	pathClidle  string
@@ -53,7 +60,13 @@ func init() {
 
 func main() {
 	flagServe := flag.String("serve", "", "Spawns an SSH server on the given address (format: 0.0.0.0:1337)")
+	flagVersion := flag.Bool("version", false, "Prints the version and exits")
 	flag.Parse()
+
+	if *flagVersion {
+		fmt.Printf("clidle %s\n", getVersion())
+		return
+	}
 
 	var err error
 	if addr := *flagServe; addr != "" {
@@ -65,6 +78,20 @@ func main() {
 		slog.Error("error running application", "error", slog.Any("error", err))
 		os.Exit(1)
 	}
+}
+
+// getVersion returns the version set at build time, falling back to the module
+// version recorded by `go install ...@vX.Y.Z`, or "dev" if neither is known.
+func getVersion() string {
+	if version != "dev" {
+		return version
+	}
+	if info, ok := debug.ReadBuildInfo(); ok {
+		if v := info.Main.Version; v != "" && v != "(devel)" {
+			return strings.TrimPrefix(v, "v")
+		}
+	}
+	return "dev"
 }
 
 func runCLI() error {
