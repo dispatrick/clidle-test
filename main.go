@@ -4,6 +4,7 @@ import (
 	"context"
 	_ "embed"
 	"flag"
+	"fmt"
 	"os"
 	"os/signal"
 	"path/filepath"
@@ -25,6 +26,10 @@ import (
 )
 
 var (
+	// version is the version of clidle. Release builds set it via
+	// `-ldflags "-X main.version=..."` (GoReleaser does this by default).
+	version = "dev"
+
 	// pathClidle is the path to the local data directory.
 	// This is usually set to ~/.local/share/clidle on most UNIX systems.
 	pathClidle  string
@@ -53,7 +58,13 @@ func init() {
 
 func main() {
 	flagServe := flag.String("serve", "", "Spawns an SSH server on the given address (format: 0.0.0.0:1337)")
+	flagVersion := flag.Bool("version", false, "Prints the version and exits")
 	flag.Parse()
+
+	if *flagVersion {
+		fmt.Printf("clidle %s\n", version)
+		return
+	}
 
 	var err error
 	if addr := *flagServe; addr != "" {
